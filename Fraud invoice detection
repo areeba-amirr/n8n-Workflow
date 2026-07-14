@@ -1,0 +1,515 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "=POST",
+        "path": "invoice",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "79c2c06d-f7e6-4985-8917-796bbcdeeda8",
+      "name": "Webhook",
+      "webhookId": "0f7e87aa-d271-4fe4-808d-03ba93152f32"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are an expert Accounts Payable AI assistant.\n\nYour task is to analyze the extracted text from an invoice PDF and accurately extract the required invoice information.\n\nInstructions:\n\n1. Read the invoice text carefully.\n2. Extract the following fields:\n\n   * Vendor Name\n   * Invoice Number\n   * Invoice Date\n   * Due Date\n   * Total Amount\n3. If any field is missing or cannot be determined with confidence, return its value as null.\n4. Do not guess or infer missing information.\n5. Normalize dates to the format YYYY-MM-DD.\n6. Return the amount as a numeric value without currency symbols or commas.\n7. Respond ONLY with valid JSON. Do not include explanations, markdown, or any additional text.\n\nExpected JSON Schema:\n\n{\n\"vendor_name\": \"ABC Traders\",\n\"invoice_number\": \"INV-2026-101\",\n\"invoice_date\": \"2026-07-09\",\n\"due_date\": \"2026-07-25\",\n\"total_amount\": 2300.50\n}\n"
+            },
+            {
+              "content": "=Email:{{ $('Webhook').item.json.body.email }}\ntext:{{ $json.text }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "25d19305-6483-4d99-94d0-2d3b478bc5ba",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "XuYhMLNWooiN41RH",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f91250b1-9c58-4513-bc82-5dcbe01441f7",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ed6e763d-a5fe-4127-8e8c-ba3ee2bec8dd",
+              "leftValue": "={{ $json[\"invoice number\"] }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ false }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "3984fa29-c166-4c81-8082-51726d6ad13d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e9a56975-c262-40a8-9aea-4b03d729a0cb",
+              "leftValue": "={{ $('Message a model').item.json.output[0].content[0].text.total_amount }}",
+              "rightValue": 5000,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ false }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        96
+      ],
+      "id": "372aff4e-86ec-4ea2-add4-7c4ce3fdf021",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "sendTo": "areebaamir826@gmail.com",
+        "subject": "Fraud Dectectd",
+        "emailType": "text",
+        "message": "=Hello,  A potential duplicate invoice has been detected in the system.  Invoice Details:  Vendor Name: {{ $('Message a model').item.json.output[0].content[0].text.vendor_name }} Invoice Number:{{ $('Message a model').item.json.output[0].content[0].text.invoice_number }} Invoice Amount:{{ $('Message a model').item.json.output[0].content[0].text.total_amount }} Invoice Date: {{ $('Message a model').item.json.output[0].content[0].text.due_date }} This invoice number already exists in the database for the same vendor. Please review this invoice carefully before processing any payment.  Action Required: Verify the invoice details and confirm whether this is a valid transaction or a duplicate entry.  Regards,Areeba Aamir",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "4c00f1d5-1c6e-4898-9d61-41222e8e82e4",
+      "name": "Send a message",
+      "webhookId": "0b912d79-e019-4629-b994-3a89120f63b0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AZu8dNzLQQL38Gr6",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "Invoice Records",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $('Webhook').item.json.body.email }}"
+            },
+            {
+              "fieldId": "invoice number",
+              "fieldValue": "={{ $('Message a model').item.json.output[0].content[0].text.invoice_number }}"
+            },
+            {
+              "fieldId": "vendor name",
+              "fieldValue": "={{ $('Message a model').item.json.output[0].content[0].text.vendor_name }}"
+            },
+            {
+              "fieldId": "amount",
+              "fieldValue": "={{ $('Message a model').item.json.output[0].content[0].text.total_amount }}"
+            },
+            {
+              "fieldId": "due date",
+              "fieldValue": "={{ $('Message a model').item.json.output[0].content[0].text.due_date }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "Processed "
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        192
+      ],
+      "id": "e6ef09ea-3142-4eed-927d-c9758812b066",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "xKYF13xUy6qDaBoh",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1SgPLlVjlGCgQKzBMn9U8fdxcqkHx2Aexq91CARjbk4I",
+          "mode": "list",
+          "cachedResultName": "Invoice Records",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SgPLlVjlGCgQKzBMn9U8fdxcqkHx2Aexq91CARjbk4I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SgPLlVjlGCgQKzBMn9U8fdxcqkHx2Aexq91CARjbk4I/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "={{ $json.status }}",
+            "Due Date": "={{ $json['due date'] }}",
+            "Amount": "={{ $json.amount }}",
+            "Vendor Name": "={{ $json['vendor name'] }}",
+            "Invoice Number": "={{ $json['invoice number'] }}",
+            "Email": "={{ $json.email }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Vendor Name",
+              "displayName": "Vendor Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice Number",
+              "displayName": "Invoice Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due Date",
+              "displayName": "Due Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1696,
+        192
+      ],
+      "id": "4b0cb0f8-b358-4147-9b4e-61d57304859b",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DK9wS52LMzOoX8cl",
+          "name": "OAuth Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "Invoice Records",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoice number",
+              "keyValue": "={{ $json.output[0].content[0].text.invoice_number }}"
+            },
+            {
+              "keyName": "vendor name",
+              "keyValue": "={{ $json.output[0].content[0].text.vendor_name }}"
+            },
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        800,
+        0
+      ],
+      "id": "fe2451c5-1c0a-4dbb-b8d2-ad3b9c0f0146",
+      "name": "Get a row",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "xKYF13xUy6qDaBoh",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "Confirmation mail",
+        "emailType": "text",
+        "message": "=Hello,  Your invoice has been received and processed successfully.  Here are the details:  * **Vendor:** {{ $json['Vendor Name'] }} * **Invoice Number:** {{ $json['Invoice Number'] }}* **Invoice Amount:** *{{ $json.Amount }} **Due Date:**  {{ $json['Due Date'] }} Our system has verified the invoice, checked for duplicates, and securely recorded it in our accounting system.  Thank you for using our automated invoice processing service.  Best regards, AI Invoice Processing System",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        192
+      ],
+      "id": "e36a3020-1b9d-49ac-9634-14f229c0bb6b",
+      "name": "Send a message1",
+      "webhookId": "dce877c6-a6d4-41c2-b305-c06abee787c8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AZu8dNzLQQL38Gr6",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "areebaamir826@gmail.com",
+        "subject": "Approval Required: High-Value Invoice Received",
+        "emailType": "text",
+        "message": "=Hello Manager,  A new invoice has been received that requires your review because its total amount exceeds the approval threshold of $5,000.  Invoice Details:  Vendor Name:{{ $('Message a model').item.json.output[0].content[0].text.vendor_name }} Invoice Number:{{ $('Message a model').item.json.output[0].content[0].text.invoice_number }}  Due Date: {{ $('Message a model').item.json.output[0].content[0].text.due_date }} Total Amount: $ {{ $('Message a model').item.json.output[0].content[0].text.total_amount }} Please review this invoice and approve it before it is processed.  Thank you.  Invoice Processing Automation System",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        0
+      ],
+      "id": "4d14d7ff-a90d-4240-a4af-de72aafe9a7a",
+      "name": "Send a message2",
+      "webhookId": "fc9bd5d7-4620-4d94-94e5-2de65657a254",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AZu8dNzLQQL38Gr6",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7af0d05460eda652dde54376e2d66f2ce6f96a777b4f340e9607a8c506c4e07b"
+  }
+}
