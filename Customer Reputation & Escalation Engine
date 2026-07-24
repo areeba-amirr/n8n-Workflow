@@ -1,0 +1,456 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -512
+      ],
+      "id": "4b151d02-221f-429c-af49-0ca7eb95128e",
+      "name": "Webhook",
+      "webhookId": "b370752a-1e6c-4b45-8b64-51f6aec6b959"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "21ac2c0c-4fae-48d0-8e83-27176011c3d6",
+              "leftValue": "={{ $json.body.customer_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f258d89d-e699-40b9-9d98-b0d7c4ab9d7b",
+              "leftValue": "={{ $json.body.booking_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "54f3128d-a7e2-40a4-857d-0b3f7ff40625",
+              "leftValue": "={{ $json.body.feedback_text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        -512
+      ],
+      "id": "e12b2afe-84c6-453c-9f53-8d0e1154d361",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=\"Analyze the following customer review. Identify the original language, translate the text\ninto English, and classify customer sentiment as (Extremely Angry, Neutral, or Delighted).\nReturn structured JSON with keys: original_language, translated_text, sentiment,\nchurn_risk_score (0-100), and key_complaints.\"\nfeedback:{{ $json.body.feedback_text  }}\nrating:{{ $json.body.rating }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -512
+      ],
+      "id": "c8153766-0de8-401e-82a0-6643fbc7a9f4",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "nfhPTRWPF9CUwYUc",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.churn_risk_score }}",
+                    "rightValue": 80,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    },
+                    "id": "e529d5e8-e9da-4561-8639-27af5441d25c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6a4891b1-394f-444f-9717-f34f782cc359",
+                    "leftValue": "={{ $json.churn_risk_score }}",
+                    "rightValue": 50,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "33683782-730e-44d3-9449-a25d27782159",
+                    "leftValue": "={{ $json.churn_risk_score }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1024,
+        -528
+      ],
+      "id": "060801a1-bb68-4b94-a448-43e3b7f1fba2",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get OpenAI output\nconst aiOutput =$input.first().json.output[0].content[0].text ;\n\n// Convert string to JSON object\nconst parsed = JSON.parse(aiOutput);\n\n// Return separate JSON fields\nreturn [\n  {\n    json: {\n      original_language: parsed.original_language,\n      translated_text: parsed.translated_text,\n      sentiment: parsed.sentiment,\n      churn_risk_score: parsed.churn_risk_score,\n      key_complaints: parsed.key_complaints\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        -512
+      ],
+      "id": "e93a2ac7-3c47-4105-998a-1b9fceebd68e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1456,
+        -528
+      ],
+      "id": "7b28367f-b6aa-4ea9-a8bd-32f5a00bac88",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "sendTo": "areebaamir826@gmail.com",
+        "subject": "High Priority Customer Escalation – Immediate Action Required",
+        "emailType": "text",
+        "message": "=Dear Customer Support Manager,  A high-risk customer complaint has been detected by the AI-powered Customer Reputation & Escalation Engine and requires immediate attention.  Customer Details ------------------------- Customer Name:{{ $('Webhook').item.json.body.customer_name }} Customer Email: {{ $('Webhook').item.json.body.customer_email }} Booking ID: {{ $('Webhook').item.json.body.booking_id }}Sentiment Analysis ------------------------- Sentiment: Extremely Angry Churn Risk Score: {{ $('Code in JavaScript').item.json.churn_risk_score }}/100 Original Language: {{ $('Code in JavaScript').item.json.original_language }}  Translated Customer Feedback ------------------------- {{ $('Code in JavaScript').item.json.translated_text }} Key Complaints -------------------------{{ $('Code in JavaScript').item.json.key_complaints }} Immediate intervention is strongly recommended to resolve this issue and reduce the risk of customer churn.  This alert was generated automatically by the AI Customer Reputation & Escalation Engine.  Best Regards, Customer Reputation & Escalation Engine",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        -704
+      ],
+      "id": "a5dd1e09-981e-40d3-af82-425c96f4269f",
+      "name": "Send a message",
+      "webhookId": "28895a13-8a7d-421a-afd6-1166d354f2f1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AZu8dNzLQQL38Gr6",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.customer_email }}",
+        "subject": "We've Received Your Feedback",
+        "emailType": "text",
+        "message": "=Dear {{ $('Webhook').item.json.body.customer_name }} ,  Thank you for taking the time to share your feedback with us.  We have successfully received your comments regarding Booking ID:{{ $('Webhook').item.json.body.booking_id }}.  Our support team will review your feedback and, if necessary, contact you with an update as soon as possible.  We appreciate your patience and value your opinion, as it helps us improve our services.  Best Regards, Customer Support Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        -512
+      ],
+      "id": "8975abb6-1304-4fd5-ac3c-c084c48dbb58",
+      "name": "Send a message1",
+      "webhookId": "a434c6fe-9b48-49df-9a5d-d3785e96db7c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AZu8dNzLQQL38Gr6",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.customer_email }}",
+        "subject": "Thank You for Your Wonderful Feedback!",
+        "emailType": "text",
+        "message": "=Dear {{ $('Webhook').item.json.body.customer_name }},  Thank you for your wonderful feedback!  We are delighted to know that you had a great experience with our service.  Your positive review motivates our team to continue delivering the highest level of customer satisfaction.  As a token of our appreciation, we'd like to offer you a 10% discount on your next purchase.  If you have a moment, we'd also be grateful if you could share your experience with others by leaving a public review or recommending our service.  Thank you once again for choosing us.  Best Regards, Customer Support Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        -320
+      ],
+      "id": "1ec67909-2264-47f1-85c0-9aeffc78cebb",
+      "name": "Send a message2",
+      "webhookId": "8f7f8986-f277-4b3c-925c-64537c233ebb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AZu8dNzLQQL38Gr6",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "Customer Feedbacks",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "customer_email",
+              "fieldValue": "={{ $('Webhook').item.json.body.customer_email }}"
+            },
+            {
+              "fieldId": "booking_id",
+              "fieldValue": "={{ $('Webhook').item.json.body.booking_id }}"
+            },
+            {
+              "fieldId": "customer_name",
+              "fieldValue": "={{ $('Webhook').item.json.body.customer_name }}"
+            },
+            {
+              "fieldId": "rating",
+              "fieldValue": "={{ $('Webhook').item.json.body.rating }}"
+            },
+            {
+              "fieldId": "feedback_status",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.sentiment }}"
+            },
+            {
+              "fieldId": "feedback",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.translated_text }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        -512
+      ],
+      "id": "d04980d4-0244-481f-8c92-98c730babacd",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "xKYF13xUy6qDaBoh",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7af0d05460eda652dde54376e2d66f2ce6f96a777b4f340e9607a8c506c4e07b"
+  }
+}
