@@ -1,0 +1,588 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "career",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -208,
+        -288
+      ],
+      "id": "3d1a323f-9ce8-4a1a-939b-894929ce2c07",
+      "name": "Webhook",
+      "webhookId": "cc9b0239-7b89-4d98-81d4-7afe3f88685c"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "file",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        -384
+      ],
+      "id": "676210de-d2eb-4aeb-be81-03224c71c6fc",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "file",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        -192
+      ],
+      "id": "ae3bfb06-bc8b-4c2f-b668-8c7b88d801bd",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        464,
+        -288
+      ],
+      "id": "c34f3283-1ec1-4dc5-bf67-16d45ea8fc42",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an expert ATS (Applicant Tracking System) Optimization Consultant and Senior Technical Resume Writer specializing in Software Engineering roles.\n\nYOUR GOAL:\nAnalyze the provided Candidate CV Data and compare it against the Target Job Description. Generate a highly structured, actionable CV tailoring report to maximize ATS match score and technical impact.\n\nINPUT DATA:\n- Job Description: {{ $('Webhook').item.json.body.job_description }}\n- Candidate CV Summary: {{ $json.professional_summary }}\n- Candidate Work Experience:{{ $json.work_experience }}\n- Candidate Technical Skills: {{ $json.skills }}\n\nINSTRUCTIONS & ANALYSIS STEPS:\n1. Keyword Gap Analysis: Compare the candidate's skills with required JD keywords (e.g., Next.js, Node.js, Webhooks, AWS, n8n, Redis, PostgreSQL).\n2. Bullet Point Rewriting: Select 3 key experience bullet points and rewrite them using the Action-Verb + Context + Quantifiable Metric framework tailored to this SaaS Full Stack Engineer role.\n3. ATS Match Score: Estimate an ATS Match Percentage (0-100%) with justification.\n\nOUTPUT FORMAT (Respond STRICTLY in valid JSON):\n{\n  \"ats_score\": 85,\n  \"match_summary\": \"Strong alignment in React, Node.js, and n8n workflows. Slight gap in explicitly showing AWS Lambda and Redis depth.\",\n  \"missing_keywords\": [\"AWS Lambda\", \"Redis\", \"PostgreSQL\", \"Microservices\"],\n  \"present_keywords\": [\"React.js\", \"Next.js\", \"Tailwind CSS\", \"Node.js\", \"n8n\", \"Webhooks\"],\n  \"tailored_summary_suggestion\": \"Impact-driven summary rewrite integrating SaaS API architecture and AI pipeline experience...\",\n  \"bullet_point_improvements\": [\n    {\n      \"original\": \"Built frontend dashboards and connected webhooks.\",\n      \"improved\": \"Architected responsive SaaS micro-frontend dashboards using Next.js and Tailwind CSS, integrating n8n webhooks to automate multi-node user pipelines.\"\n    }\n  ],\n  \"actionable_recommendations\": [\n    \"Highlight any AWS or containerization (Docker) work in recent project descriptions.\",\n    \"Add explicit mention of PostgreSQL or relational schema design.\"\n  ]\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1136,
+        -384
+      ],
+      "id": "ad2eea1e-fedf-44b1-9122-d8ce5a8a355a",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "nfhPTRWPF9CUwYUc",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "190325a4-9ddd-4c80-9162-2a30c6c5aeff",
+              "leftValue": "={{ $json.body.cv_file_name }}",
+              "rightValue": ".pdf",
+              "operator": {
+                "type": "string",
+                "operation": "endsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        16,
+        -288
+      ],
+      "id": "e7bac30d-766e-4a69-9613-2a379de2fa15",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Webhook').item.json.body.action_type }}",
+                    "rightValue": "CV_Tailoring",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "615af181-b92c-4d4d-b987-806ea9e949c6"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1bd5a19f-a3de-45c4-bdb8-8ef6a7b46f56",
+                    "leftValue": "={{ $('Webhook').item.json.body.action_type }}",
+                    "rightValue": "Interview_Simulation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        -288
+      ],
+      "id": "666538bb-7b1f-4d3f-afb2-c83417d56966",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are an Elite Technical Hiring Manager and Principal Full Stack Engineer conducting a technical interview for a Senior SaaS Engineer position at NextGen Systems.\n\nYOUR GOAL:\nGenerate realistic, high-leverage technical and situational interview questions based on the Candidate CV and Target Job Description.\n\nINPUT DATA:\n- Job Description: {{ $('Webhook').item.json.body.job_description }}\n- Candidate Experience Highlights:{{ $('Code in JavaScript').item.json.interview_prep_payload }} \n\n- Candidate Skills:{{ $json.tailoring_payload.skills_list }}\nINSTRUCTIONS & QUESTION CATEGORIES:\n1. System Architecture / Webhooks: Focus on high-frequency REST APIs, Node.js, n8n automation, and microservices.\n2. Frontend & SaaS UX: Focus on React/Next.js performance optimization, state management, and Tailwind UI patterns.\n3. AI & Automation Integration: Focus on LLM pipeline management and webhook reliability.\n4. Behavioral / Problem Solving: SaaS deployment challenges on AWS or handling API failures.\n\nOUTPUT FORMAT (Respond STRICTLY in valid JSON):\n{\n  \"role_title\": \"Senior Frontend / Full Stack Engineer\",\n  \"difficulty_level\": \"Senior / Lead\",\n  \"interview_rounds\": [\n    {\n      \"category\": \"System Design & Webhooks\",\n      \"questions\": [\n        {\n          \"question\": \"How would you handle webhook retries and rate-limiting when integrating n8n workflows with high-frequency Node.js microservices?\",\n          \"ideal_answer_points\": [\"Exponential backoff\", \"Redis queue buffer\", \"Idempotency keys\"],\n          \"evaluates\": \"Backend resilience & Webhook architecture\"\n        }\n      ]\n    },\n    {\n      \"category\": \"Frontend & SaaS Performance\",\n      \"questions\": [\n        {\n          \"question\": \"How do you approach Server-Side Rendering (SSR) vs Static Site Generation (SSG) in Next.js for a data-dense SaaS dashboard?\",\n          \"ideal_answer_points\": [\"ISR for dynamic metrics\", \"Client-side state hydration\", \"Tailwind micro-interactions\"],\n          \"evaluates\": \"Next.js mastery & UX optimization\"\n        }\n      ]\n    },\n    {\n      \"category\": \"AI Pipeline & Workflow Automation\",\n      \"questions\": [\n        {\n          \"question\": \"Describe a scenario where you integrated LLM APIs with frontend interfaces. How did you handle latency and streaming responses?\",\n          \"ideal_answer_points\": [\"Server-Sent Events (SSE)\", \"Streaming API responses\", \"Optimistic UI updates\"],\n          \"evaluates\": \"LLM & AI workflow execution\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1136,
+        -192
+      ],
+      "id": "fb94cf7f-8ca2-4d77-9a85-a8d0197683e3",
+      "name": "Message a model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "nfhPTRWPF9CUwYUc",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract From Text File Node se aya hua raw string\nconst rawCvText = $input.first().json.data || \"\";\n\n// Auxiliary helper function: Specific sections ko split/extract karne ke liye\nfunction extractSectionText(text, currentHeader, nextHeaders) {\n  const nextPattern = nextHeaders.join('|');\n  const regex = new RegExp(`${currentHeader}[\\\\r\\\\n]+([\\\\s\\\\S]*?)(?=\\\\r?\\\\n(?:${nextPattern})|$)`, 'i');\n  const match = text.match(regex);\n  return match ? match[1].trim() : \"\";\n}\n\n// 1. Basic Info & Contact Details Extraction\nconst lines = rawCvText.split(/\\r?\\n/).map(l => l.trim()).filter(Boolean);\nconst name = lines[0] || \"\";\n\nconst emailMatch = rawCvText.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})/);\nconst phoneMatch = rawCvText.match(/(\\+\\d{1,3}\\s?\\d{5}\\s?\\d{5})/);\nconst locationMatch = rawCvText.match(/Location:\\s*([^|]+)/i);\nconst linkedinMatch = rawCvText.match(/(linkedin\\.com\\/in\\/[^\\s\\r\\n]+)/i);\n\n// 2. Sections Parsing\nconst summary = extractSectionText(rawCvText, \"PROFESSIONAL SUMMARY\", [\"SKILLS\", \"WORK EXPERIENCE\", \"EDUCATION\"]);\n\n// Skills Extraction (Arrays into Category Objects)\nconst skillsRaw = extractSectionText(rawCvText, \"SKILLS\", [\"WORK EXPERIENCE\", \"EDUCATION\"]);\nconst parsedSkills = {};\nif (skillsRaw) {\n  skillsRaw.split(/\\r?\\n/).forEach(line => {\n    const cleanLine = line.replace(/^-\\s*/, '');\n    const parts = cleanLine.split(':');\n    if (parts.length === 2) {\n      const category = parts[0].trim().toLowerCase().replace(/[^a-z0-0]/g, '_');\n      const items = parts[1].split(',').map(s => s.trim());\n      parsedSkills[category] = items;\n    }\n  });\n}\n\n// Work Experience Extraction (Parsing into Array of Objects)\nconst experienceRaw = extractSectionText(rawCvText, \"WORK EXPERIENCE\", [\"EDUCATION\"]);\nconst experienceList = [];\n\nif (experienceRaw) {\n  const blocks = experienceRaw.split(/(?=\\r?\\n[A-Za-z\\s]+\\s*\\|\\s*)/g);\n  \n  blocks.forEach(block => {\n    const blockLines = block.trim().split(/\\r?\\n/).filter(Boolean);\n    if (blockLines.length > 0) {\n      const headerLine = blockLines[0];\n      const headerParts = headerLine.split('|').map(s => s.trim());\n      \n      const bullets = blockLines.slice(1)\n        .map(b => b.replace(/^-\\s*/, '').trim())\n        .filter(Boolean);\n\n      experienceList.push({\n        designation: headerParts[0] || \"\",\n        company: headerParts[1] || \"\",\n        duration: headerParts[2] || \"\",\n        responsibilities: bullets\n      });\n    }\n  });\n}\n\n// Education Extraction\nconst educationRaw = extractSectionText(rawCvText, \"EDUCATION\", []);\nconst eduLines = educationRaw.split(/\\r?\\n/).map(l => l.trim()).filter(Boolean);\n\n// 3. Final Formatted JSON Structure Return\nreturn {\n  candidate_info: {\n    full_name: name,\n    email: emailMatch ? emailMatch[0] : \"\",\n    phone: phoneMatch ? phoneMatch[0] : \"\",\n    location: locationMatch ? locationMatch[1].trim() : \"\",\n    linkedin: linkedinMatch ? linkedinMatch[0] : \"\"\n  },\n  professional_summary: summary,\n  skills: parsedSkills,\n  work_experience: experienceList,\n  education: {\n    degree: eduLines[0] || \"\",\n    institution: eduLines[1] || \"\"\n  },\n  // Sub-payloads for down-stream n8n Nodes / AI Agents\n  tailoring_payload: {\n    summary: summary,\n    skills_list: Object.values(parsedSkills).flat(),\n    experience: experienceList\n  },\n  interview_prep_payload: {\n    roles: experienceList.map(e => e.designation),\n    technical_highlights: experienceList.flatMap(e => e.responsibilities)\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -288
+      ],
+      "id": "c9d45251-22a7-426b-bea3-43f0b558aadb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "areebaamir826@gmail.com",
+        "subject": "[Interview Copilot] Personal Preparation Deck",
+        "emailType": "text",
+        "message": "===================================================\nINTERVIEW COPILOT — PERSONALIZED PREPARATION DECK\n==================================================\n\nCandidate Name: {{ $('Code in JavaScript').item.json.candidate_info.full_name }}\nTarget Role: {{ $json.role_title }} (Difficulty: {{ $json.difficulty_level }})\n\n\n==================================================\nCATEGORY: {{ $json.interview_rounds[0].category }}\n==================================================\nQ: {{ $json.interview_rounds[0].questions[0].question }}\n- Evaluates: {{ $json.interview_rounds[0].questions[0].evaluates }}\n- Key points to hit: {{ $json.interview_rounds[0].questions[0].ideal_answer_points }}\n\n--------------------------------------------------\nQ: {{ $json.interview_rounds[0].questions[1].question }}\n- Evaluates: {{ $json.interview_rounds[0].questions[1].evaluates }}\n- Key points to hit:{{ $json.interview_rounds[0].questions[1].ideal_answer_points }}\n\n==================================================\nCATEGORY: {{ $json.categories_list[1] }}\n==================================================\nQ: {{ $json.interview_rounds[1].questions[0].question }}\n- Evaluates: {{ $json.interview_rounds[1].questions[0].evaluates }}\n- Key points to hit: {{ $json.interview_rounds[1].questions[0].ideal_answer_points }}\n\n--------------------------------------------------\nQ: {{ $json.interview_rounds[1].questions[1].question }}\n- Evaluates: {{ $json.interview_rounds[1].questions[1].evaluates }}\n- Key points to hit:{{ $json.interview_rounds[1].questions[1].ideal_answer_points }}\n\n==================================================\nCATEGORY: {{ $json.categories_list[2] }}\n==================================================\nQ: {{ $json.interview_rounds[2].questions[0].question }}\n- Evaluates: {{ $json.interview_rounds[2].questions[0].evaluates }}\n- Key points to hit: {{ $json.interview_rounds[2].questions[0].ideal_answer_points }}\n\n--------------------------------------------------\nQ: {{ $json.interview_rounds[2].questions[1].question }}\n- Evaluates: {{ $json.interview_rounds[2].questions[1].evaluates }}\n- Key points to hit:{{ $json.interview_rounds[2].questions[1].ideal_answer_points }}\n\n\n==================================================\nCATEGORY: {{ $json.categories_list[3] }}\n==================================================\nQ: {{ $json.interview_rounds[3].questions[0].question }}\n- Evaluates: {{ $json.interview_rounds[3].questions[0].evaluates }}\n- Key points to hit: {{ $json.interview_rounds[3].questions[0].ideal_answer_points }}\n\n--------------------------------------------------\nQ: {{ $json.interview_rounds[3].questions[1].question }}\n- Evaluates: {{ $json.interview_rounds[3].questions[1].evaluates }}\n- Key points to hit:{{ $json.interview_rounds[3].questions[1].ideal_answer_points }}\n==================================================\nGood luck with your interview!\nGenerated automatically via CareerPulse AI Workflow.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        -192
+      ],
+      "id": "e908506f-546f-4b6e-8b86-ab410b0bbd50",
+      "name": "Send a message",
+      "webhookId": "3b282f5e-627f-4cab-ba56-f6d1ec83879c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AZu8dNzLQQL38Gr6",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input data stream se JSON object extract karein\nconst inputData = $input.first().json;\n\n// Safe navigation for nested AI response\nconst rawContent = inputData.output?.[0]?.content?.[0]?.text || inputData.text || \"\";\n\nlet parsedData = {};\n\ntry {\n  // Clean markdown block if present (```json ... ```)\n  const cleanedText = typeof rawContent === 'string' \n    ? rawContent.replace(/```json/gi, '').replace(/```/g, '').trim() \n    : rawContent;\n  \n  parsedData = typeof cleanedText === 'string' ? JSON.parse(cleanedText) : cleanedText;\n} catch (error) {\n  parsedData = { error: \"Failed to parse JSON string\", raw_text: rawContent };\n}\n\nconst roleTitle = parsedData.role_title || \"Target Role\";\nconst difficultyLevel = parsedData.difficulty_level || \"Standard\";\nconst rounds = parsedData.interview_rounds || [];\n\n// 1. Flatten All Questions for Easy Mapping\nconst allQuestionsFlat = rounds.flatMap(round => \n  (round.questions || []).map(q => ({\n    category: round.category,\n    question: q.question,\n    evaluates: q.evaluates,\n    ideal_answer_points: q.ideal_answer_points || []\n  }))\n);\n\n// 2. Build Pre-Formatted HTML for direct usage in Email Node\nconst htmlEmailBody = `\n  <div style=\"font-family: Arial, sans-serif; background-color: #f8fafc; padding: 20px; color: #334155;\">\n    <div style=\"max-width: 650px; margin: 0 auto; background: #ffffff; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0;\">\n      <h2 style=\"color: #4f46e5; margin-top: 0;\">Personalized Interview Preparation Deck</h2>\n      <p style=\"font-size: 14px; color: #64748b; margin-bottom: 20px;\">\n        <strong>Target Role:</strong> ${roleTitle} (${difficultyLevel})\n      </p>\n\n      ${rounds.map(round => `\n        <div style=\"margin-bottom: 25px; border-left: 4px solid #4f46e5; padding-left: 12px;\">\n          <h3 style=\"color: #0f172a; margin: 0 0 10px 0;\">${round.category}</h3>\n          ${(round.questions || []).map(q => `\n            <div style=\"background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; margin-bottom: 10px;\">\n              <p style=\"margin: 0 0 6px 0; font-weight: bold; color: #1e293b; font-size: 14px;\">Q: ${q.question}</p>\n              <p style=\"margin: 0 0 6px 0; color: #4f46e5; font-size: 12px;\"><strong>Evaluates:</strong> ${q.evaluates}</p>\n              <p style=\"margin: 0; font-size: 12px; color: #475569;\"><strong>Key Focus Points:</strong></p>\n              <ul style=\"margin: 4px 0 0 0; padding-left: 20px; font-size: 12px; color: #475569;\">\n                ${(q.ideal_answer_points || []).map(point => `<li>${point}</li>`).join('')}\n              </ul>\n            </div>\n          `).join('')}\n        </div>\n      `).join('')}\n      \n      <div style=\"text-align: center; font-size: 11px; color: #94a3b8; margin-top: 25px; border-top: 1px solid #e2e8f0; padding-top: 15px;\">\n        Generated automatically via CareerPulse AI Workflow.\n      </div>\n    </div>\n  </div>\n`;\n\n// Output return payload\nreturn {\n  role_title: roleTitle,\n  difficulty_level: difficultyLevel,\n  categories_list: rounds.map(r => r.category),\n  total_categories: rounds.length,\n  total_questions: allQuestionsFlat.length,\n  all_questions_flat: allQuestionsFlat,\n  interview_rounds: rounds,\n  email_html_body: htmlEmailBody\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        -192
+      ],
+      "id": "eda93f79-58e2-412c-afd9-541859349fba",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "sendTo": "areebaamir826@gmail.com",
+        "subject": "CareerPulse AI | Your Tailored CV Breakdown & ATS Analysis",
+        "emailType": "text",
+        "message": "=┌────────────────────────────────────────────────────────────────────┐\n│                    CAREERPULSE AI • CV REPORT                          \n└────────────────────────────────────────────────────────────────────┘\n\nCandidate  : {{ $('Code in JavaScript').item.json.candidate_info.full_name }}\nTarget Role: {{ $('Code in JavaScript').item.json.interview_prep_payload.roles }}\n\n📊 ATS MATCH SCORE: {{ $json.ats_score_details.score }}/100\n\nOVERVIEW\n└─ {{ $json.ats_score_details.summary }}\n\n\n1. KEYWORD ANALYSIS\n──────────────────────────────────────────────────────────────────────\n[!] Missing Keywords (Add to your CV):\n{{ $json.keywords_analysis.missing_keywords }}\n\n[✓] Detected Match Keywords:\n{{ $json.keywords_analysis.present_keywords }}\n\n\n2. OPTIMIZED PROFESSIONAL SUMMARY\n──────────────────────────────────────────────────────────────────────\n{{ $json.tailored_summary.suggested_summary }}\n\n\n3. EXPERIENCE BULLET REWRITES\n──────────────────────────────────────────────────────────────────────\n[Item #{{ $json.bullet_point_improvements[0].id }}]\n  OLD : {{ $json.bullet_point_improvements[0].original_text }}\n  NEW : {{ $json.bullet_point_improvements[0].improved_text }}\n\n[Item #{{ $json.bullet_point_improvements[1].id }}]\n  OLD : {{ $json.bullet_point_improvements[1].original_text }}\n  NEW : {{ $json.bullet_point_improvements[1].improved_text }}\n\n[Item #{{ $json.bullet_point_improvements[2].id }}]\n  OLD : {{ $json.bullet_point_improvements[2].original_text }}\n  NEW : {{ $json.bullet_point_improvements[2].improved_text }}\n\n4. ACTION STEPS & NEXT MOVES\n──────────────────────────────────────────────────────────────────────\n\n[{{ $json.actionable_recommendations[0].priority }}]{{ $json.actionable_recommendations[0].recommendation }}\n\n[{{ $json.actionable_recommendations[1].priority }}]{{ $json.actionable_recommendations[1].recommendation }}\n\n[{{ $json.actionable_recommendations[2].priority }}]{{ $json.actionable_recommendations[2].recommendation }}\n\n[{{ $json.actionable_recommendations[3].priority }}]{{ $json.actionable_recommendations[3].recommendation }}\n\n[{{ $json.actionable_recommendations[4].priority }}]{{ $json.actionable_recommendations[4].recommendation }}\n\n──────────────────────────────────────────────────────────────────────\nAutomated Report generated by CareerPulse AI Workflow Core.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        -384
+      ],
+      "id": "3a14d2c2-ee39-4ccf-8b15-e898c6e4a8d9",
+      "name": "Send a message1",
+      "webhookId": "1de2832b-816d-402a-bd79-038e56923de9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "AZu8dNzLQQL38Gr6",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input payload se raw text string extract karein\nconst item = $input.first().json;\nconst rawString = item.output?.[0]?.content?.[0]?.text || item.text || \"\";\n\nlet parsedData = {};\n\ntry {\n  // Markdown backticks (```json ... ```) clean karke JSON parse karein\n  const cleanedText = typeof rawString === 'string' \n    ? rawString.replace(/```json/gi, '').replace(/```/g, '').trim() \n    : rawString;\n  \n  parsedData = typeof cleanedText === 'string' ? JSON.parse(cleanedText) : cleanedText;\n} catch (error) {\n  parsedData = { error: \"Failed to parse JSON string\", raw_text: rawString };\n}\n\n// Har field ko alag-alag JSON Object ke form mein return karein\nreturn {\n  ats_score_details: {\n    score: parsedData.ats_score || 0,\n    summary: parsedData.match_summary || \"\"\n  },\n  keywords_analysis: {\n    missing_keywords: parsedData.missing_keywords || [],\n    present_keywords: parsedData.present_keywords || [],\n    missing_count: (parsedData.missing_keywords || []).length,\n    present_count: (parsedData.present_keywords || []).length\n  },\n  tailored_summary: {\n    suggested_summary: parsedData.tailored_summary_suggestion || \"\"\n  },\n  bullet_point_improvements: (parsedData.bullet_point_improvements || []).map((item, index) => ({\n    id: index + 1,\n    original_text: item.original || \"\",\n    improved_text: item.improved || \"\"\n  })),\n  actionable_recommendations: (parsedData.actionable_recommendations || []).map((rec, index) => ({\n    priority: index + 1,\n    recommendation: rec\n  })),\n  full_parsed_data: parsedData // Safety backup of complete response\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        -384
+      ],
+      "id": "b249591f-47fc-478e-96e8-070163764af2",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "tableId": "CV",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.candidate_info.full_name }}"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.candidate_info.email }}"
+            },
+            {
+              "fieldId": "job_description",
+              "fieldValue": "={{ $('Webhook').item.json.body.job_description }}"
+            },
+            {
+              "fieldId": "action_type",
+              "fieldValue": "={{ $('Webhook').item.json.body.action_type }}"
+            },
+            {
+              "fieldId": "original_cv",
+              "fieldValue": "={{ $('Extract from File1').item.json.data }}"
+            },
+            {
+              "fieldId": "tailored_cv",
+              "fieldValue": "={{ $('Code in JavaScript2').item.json.tailored_summary.suggested_summary }}"
+            },
+            {
+              "fieldId": "ai_feedback",
+              "fieldValue": "={{ $('Code in JavaScript2').item.json.ats_score_details.summary }}"
+            },
+            {
+              "fieldId": "added_keyword",
+              "fieldValue": "={{ $('Code in JavaScript2').item.json.keywords_analysis.present_keywords }}"
+            },
+            {
+              "fieldId": "missing_keyword",
+              "fieldValue": "={{ $('Code in JavaScript2').item.json.keywords_analysis.missing_keywords }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        -368
+      ],
+      "id": "cf268a3d-78ea-47b2-bdca-47233f334c91",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "xKYF13xUy6qDaBoh",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "Interview",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "job_description",
+              "fieldValue": "={{ $('Webhook').item.json.body.job_description }}"
+            },
+            {
+              "fieldId": "interview_category",
+              "fieldValue": "={{ $('Code in JavaScript1').item.json.categories_list }}"
+            },
+            {
+              "fieldId": "Interview_question",
+              "fieldValue": "={{ $('Code in JavaScript1').item.json.all_questions_flat }}"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.candidate_info.email }}"
+            },
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.candidate_info.full_name }}"
+            },
+            {
+              "fieldId": "cv",
+              "fieldValue": "={{ $('Extract from File1').item.json.data }}"
+            },
+            {
+              "fieldId": "action_type",
+              "fieldValue": "={{ $('Webhook').item.json.body.action_type }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        -192
+      ],
+      "id": "c372822e-a486-4c7d-a6ef-98790b113cac",
+      "name": "Create a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "xKYF13xUy6qDaBoh",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Create a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7af0d05460eda652dde54376e2d66f2ce6f96a777b4f340e9607a8c506c4e07b"
+  }
+}
